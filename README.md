@@ -72,7 +72,7 @@ whatsapp-bot/
 
 1. **Clone and setup:**
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/icekidtech/whatsapp-bot.git
    cd whatsapp-bot
    pnpm install
    ```
