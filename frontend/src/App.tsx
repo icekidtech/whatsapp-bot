@@ -1,39 +1,29 @@
 import React from 'react';
-import { ChakraProvider, Box, VStack, Heading, Text } from '@chakra-ui/react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { ChakraProvider, Box } from '@chakra-ui/react';
+import Navbar from './components/Navbar';
 import Dashboard from './components/Dashboard';
-import ToggleSwitch from './components/ToggleSwitch';
 import LogViewer from './components/LogViewer';
-import Auth from './components/Auth';
-import theme from './theme';
+import Settings from './components/Settings';
+import Analytics from './components/Analytics';
+import BotStatus from './components/BotStatus';
 
 function App() {
   return (
-    <ChakraProvider theme={theme}>
+    <ChakraProvider>
       <Router>
-        <Box minH="100vh" bg="gray.900" color="white">
-          <VStack spacing={8} p={8}>
-            <Box textAlign="center">
-              <Heading
-                size="2xl"
-                bgGradient="linear(to-r, cyan.400, blue.500, purple.600)"
-                bgClip="text"
-                mb={4}
-              >
-                WhatsApp Bot Control Panel
-              </Heading>
-              <Text fontSize="lg" color="gray.300">
-                Manage your WhatsApp bot features with style
-              </Text>
-            </Box>
-
+        <Box minH="100vh" bg="gray.50">
+          <Navbar />
+          <Box p={4}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
-              <Route path="/features" element={<ToggleSwitch />} />
+              <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/logs" element={<LogViewer />} />
-              <Route path="/auth" element={<Auth />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/status" element={<BotStatus />} />
             </Routes>
-          </VStack>
+          </Box>
         </Box>
       </Router>
     </ChakraProvider>
