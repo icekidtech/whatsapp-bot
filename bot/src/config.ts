@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 
-dotenv.config();
+dotenv.config({ path: '../.env' });
 
 export const config = {
   // Bot Configuration
@@ -11,27 +11,26 @@ export const config = {
   MONGODB_URI: process.env.MONGODB_URI || 'mongodb://localhost:27017/whatsapp-bot',
   REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6379',
 
-  // WhatsApp Configuration
-  SESSION_PATH: process.env.SESSION_PATH || './.wwebjs_auth',
+  // API Configuration
+  API_PORT: parseInt(process.env.PORT || '3001'),
+  API_URL: process.env.API_URL || 'http://localhost:3001',
+  JWT_SECRET: process.env.JWT_SECRET || 'your-secret-key',
 
   // Feature Toggles (will be moved to database later)
   FEATURES: {
-    AUTO_REPLY: process.env.AUTO_REPLY === 'true' || true,
-    WELCOME_MESSAGE: process.env.WELCOME_MESSAGE === 'true' || true,
-    GOODBYE_MESSAGE: process.env.GOODBYE_MESSAGE === 'true' || true,
-    MODERATION: process.env.MODERATION === 'true' || true,
-    SCAM_DETECTION: process.env.SCAM_DETECTION === 'true' || true,
-    AUTO_VIEW_STATUS: process.env.AUTO_VIEW_STATUS === 'true' || false,
-    DOWNLOAD_STATUS: process.env.DOWNLOAD_STATUS === 'true' || false,
-    SAVE_VIEW_ONCE: process.env.SAVE_VIEW_ONCE === 'true' || false,
-    STICKER_CONVERSION: process.env.STICKER_CONVERSION === 'true' || false,
+    AUTO_REPLY: process.env.AUTO_REPLY === 'true',
+    WELCOME_MESSAGE: process.env.WELCOME_MESSAGE === 'true',
+    GOODBYE_MESSAGE: process.env.GOODBYE_MESSAGE === 'true',
+    MODERATION: process.env.MODERATION === 'true',
+    SCAM_DETECTION: process.env.SCAM_DETECTION === 'true',
+    AUTO_VIEW_STATUS: process.env.AUTO_VIEW_STATUS === 'true',
+    DOWNLOAD_STATUS: process.env.DOWNLOAD_STATUS === 'true',
+    SAVE_VIEW_ONCE: process.env.SAVE_VIEW_ONCE === 'true',
+    STICKER_CONVERSION: process.env.STICKER_CONVERSION === 'true',
   },
 
-  // API Configuration
-  API_PORT: parseInt(process.env.API_PORT || '3001'),
-  JWT_SECRET: process.env.JWT_SECRET || 'your-secret-key-change-in-production',
-
   // File Paths
+  SESSION_PATH: process.env.SESSION_PATH || './.wwebjs_auth',
   MEDIA_PATH: process.env.MEDIA_PATH || './media',
   LOGS_PATH: process.env.LOGS_PATH || './logs',
 
@@ -39,26 +38,11 @@ export const config = {
   MESSAGE_RATE_LIMIT: parseInt(process.env.MESSAGE_RATE_LIMIT || '10'), // messages per minute
   STATUS_CHECK_INTERVAL: parseInt(process.env.STATUS_CHECK_INTERVAL || '15'), // minutes
 
-  // Scam Detection
-  SCAM_KEYWORDS: [
-    'free money',
-    'win prize',
-    'lottery',
-    'bitcoin investment',
-    'crypto scam',
-    'fake job',
-    'urgent payment'
-  ],
+  // WhatsApp Configuration
+  WHATSAPP_SESSION_TIMEOUT: parseInt(process.env.WHATSAPP_SESSION_TIMEOUT || '3600000'), // in milliseconds
+  WHATSAPP_QR_TIMEOUT: parseInt(process.env.WHATSAPP_QR_TIMEOUT || '60000'), // in milliseconds
 
-  // Welcome/Goodbye Messages
-  WELCOME_MESSAGE: process.env.WELCOME_MESSAGE_TEXT || 'Welcome to the group! 🎉',
-  GOODBYE_MESSAGE: process.env.GOODBYE_MESSAGE_TEXT || 'Goodbye! 👋',
-
-  // Auto Reply
-  AUTO_REPLY_KEYWORDS: {
-    'hello': 'Hi there! 👋',
-    'help': 'Available commands: !help, !info, !status',
-    'info': 'This is a WhatsApp bot for group management and automation.',
-    'status': 'Bot is running and monitoring the group. ✅'
-  }
+  // Development Configuration
+  NODE_ENV: process.env.NODE_ENV || 'development',
+  DEBUG: process.env.DEBUG === 'true'
 };
