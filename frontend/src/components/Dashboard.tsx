@@ -1,212 +1,407 @@
 import React, { useState, useEffect } from 'react';
 import {
   Box,
+  Container,
+  Heading,
   VStack,
   HStack,
   Text,
+  Card,
+  CardBody,
+  Grid,
+  GridItem,
   Stat,
   StatLabel,
   StatNumber,
   StatHelpText,
-  StatArrow,
-  SimpleGrid,
-  Card,
+  Badge,
   Button,
-  Icon,
+  Switch,
   useToast,
+  Alert,
+  AlertIcon,
+  AlertTitle,
+  AlertDescription,
+  Spinner,
+  Progress,
+  Icon
 } from '@chakra-ui/react';
-import { FaRobot, FaChartLine, FaCog, FaHistory } from 'react-icons/fa';
-import { useNavigate } from 'react-router-dom';
+import { 
+  FiActivity, 
+  FiUsers, 
+  FiMessageSquare, 
+  FiSettings,
+  FiPlay,
+  FiRefreshCw,
+  FiCheckCircle,
+  FiXCircle
+} from 'react-icons/fi';
 
-interface BotStatus {
-  isRunning: boolean;
-  uptime: number;
-  lastActivity: Date;
+interface DashboardData {
+  botStatus: {
+    isRunning: boolean;
+    isConnected: boolean;
+    phoneNumber: string | null;
+    uptime: number;
+    lastActivity: string;
+  };
+  stats: {
+    totalMessages: number;
+    activeUsers: number;
+    activeFeatures: number;
+    responseTime: number;
+  };
   features: Record<string, boolean>;
+  recentActivity: Array<{
+    id: string;
+    message: string;
+    timestamp: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+  }>;
 }
 
-const Dashboard: React.FC = () => {
-  const [botStatus, setBotStatus] = useState<BotStatus | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+export default function Dashboard() {
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
   const toast = useToast();
-  const navigate = useNavigate();
 
-  useEffect(() => {
-    fetchBotStatus();
-    const interval = setInterval(fetchBotStatus, 30000); // Update every 30 seconds
-    return () => clearInterval(interval);
-  }, []);
-
-  const fetchBotStatus = async () => {
+  const fetchDashboardData = async () => {
     try {
-      const response = await fetch('http://localhost:3001/api/config/status');
-      const data = await response.json();
+      const [statusRes, analyticsRes] = await Promise.all([
+        fetch('/api/config/status'),
+        fetch('/api/analytics')
+      ]);
 
-      if (data.success) {
-        setBotStatus(data.data);
-      }
+      const status = await statusRes.json();
+      const analytics = await analyticsRes.json();
+
+      setData({
+        botStatus: {
+          isRunning: status.isConnected,
+          isConnected: status.isConnected,
+          phoneNumber: status.phoneNumber,
+          uptime: status.uptime || 0,
+          lastActivity: status.lastSeen || new Date().toISOString()
+        },
+        stats: {
+          totalMessages: analytics.totalMessages || 0,
+          activeUsers: analytics.totalUsers || 0,
+          activeFeatures: Object.values(status.features || {}).filter(Boolean).length,
+          responseTime: analytics.responseTime || 0
+        },
+        features: status.features || {},
+        recentActivity: [
+          {
+            id: '1',
+            message: 'Bot connected to WhatsApp successfully',
+            timestamp: new Date().toISOString(),
+            type: 'success'
+          },
+          {
+            id: '2',
+            message: 'Auto-reply feature activated',
+            timestamp: new Date(Date.now() - 300000).toISOString(),
+            type: 'info'
+          }
+        ]
+      });
     } catch (error) {
-      console.error('Error fetching bot status:', error);
+      console.error('Failed to fetch dashboard data:', error);
       toast({
-        title: 'Connection Error',
-        description: 'Unable to connect to bot backend',
+        title: 'Error',
+        description: 'Failed to load dashboard data',
         status: 'error',
         duration: 5000,
         isClosable: true,
       });
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
-  const formatUptime = (seconds: number) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
+  const toggleFeature = async (feature: string, enabled: boolean) => {
+    try {
+      const response = await fetch('/api/config/toggle-feature', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ feature, enabled }),
+      });
+
+      if (response.ok) {
+        setData(prev => prev ? {
+          ...prev,
+          features: { ...prev.features, [feature]: enabled }
+        } : null);
+        
+        toast({
+          title: 'Success',
+          description: `${feature} ${enabled ? 'enabled' : 'disabled'}`,
+          status: 'success',
+          duration: 3000,
+          isClosable: true,
+        });
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to toggle feature',
+        status: 'error',
+        duration: 5000,
+        isClosable: true,
+      });
+    }
+  };
+
+  const formatUptime = (uptime: number) => {
+    const hours = Math.floor(uptime / 3600);
+    const minutes = Math.floor((uptime % 3600) / 60);
     return `${hours}h ${minutes}m`;
   };
 
-  const enabledFeaturesCount = botStatus ? Object.values(botStatus.features).filter(Boolean).length : 0;
-  const totalFeatures = botStatus ? Object.keys(botStatus.features).length : 0;
+  useEffect(() => {
+    fetchDashboardData();
+    const interval = setInterval(fetchDashboardData, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  if (loading) {
+    return (
+      <Container maxW="7xl" centerContent py={10}>
+        <Spinner size="xl" />
+        <Text mt={4}>Loading dashboard...</Text>
+      </Container>
+    );
+  }
+
+  if (!data) {
+    return (
+      <Container maxW="7xl" centerContent py={10}>
+        <Text>Failed to load dashboard data</Text>
+      </Container>
+    );
+  }
 
   return (
-    <Box w="full" maxW="1200px">
-      <VStack spacing={6} align="stretch">
+    <Container maxW="7xl">
+      <VStack spacing={8} align="stretch">
         {/* Header */}
         <HStack justify="space-between" align="center">
           <Box>
-            <Text fontSize="2xl" fontWeight="bold" mb={2}>
-              Bot Dashboard
-            </Text>
-            <Text color="gray.400">
+            <Heading size="xl">Dashboard</Heading>
+            <Text color="gray.600" mt={2}>
               Monitor and control your WhatsApp bot
             </Text>
           </Box>
-          <HStack spacing={4}>
-            <Button
-              leftIcon={<Icon as={FaCog} />}
-              variant="neon"
-              onClick={() => navigate('/features')}
-            >
-              Manage Features
-            </Button>
-            <Button
-              leftIcon={<Icon as={FaHistory} />}
-              variant="glass"
-              onClick={() => navigate('/logs')}
-            >
-              View Logs
-            </Button>
-          </HStack>
+          <Button
+            leftIcon={<FiRefreshCw />}
+            onClick={fetchDashboardData}
+            variant="outline"
+          >
+            Refresh
+          </Button>
         </HStack>
 
-        {/* Stats Grid */}
-        <SimpleGrid columns={{ base: 1, md: 2, lg: 4 }} spacing={6}>
+        {/* Status Alert */}
+        {data.botStatus.isConnected ? (
+          <Alert status="success" borderRadius="md">
+            <AlertIcon />
+            <Box>
+              <AlertTitle>Bot is Online!</AlertTitle>
+              <AlertDescription>
+                Connected as {data.botStatus.phoneNumber} • Uptime: {formatUptime(data.botStatus.uptime)}
+              </AlertDescription>
+            </Box>
+          </Alert>
+        ) : (
+          <Alert status="error" borderRadius="md">
+            <AlertIcon />
+            <Box>
+              <AlertTitle>Bot is Offline</AlertTitle>
+              <AlertDescription>
+                Please check the bot service or scan QR code to connect WhatsApp.
+              </AlertDescription>
+            </Box>
+          </Alert>
+        )}
+
+        {/* Key Stats */}
+        <Grid templateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap={6}>
           <Card>
-            <Stat>
-              <StatLabel>Bot Status</StatLabel>
-              <StatNumber>
-                <HStack>
-                  <Icon
-                    as={FaRobot}
-                    color={botStatus?.isRunning ? 'neon.green' : 'red.400'}
+            <CardBody>
+              <Stat>
+                <StatLabel display="flex" alignItems="center" gap={2}>
+                  <Icon as={FiMessageSquare} />
+                  Total Messages
+                </StatLabel>
+                <StatNumber>{data.stats.totalMessages.toLocaleString()}</StatNumber>
+                <StatHelpText>Since last restart</StatHelpText>
+              </Stat>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardBody>
+              <Stat>
+                <StatLabel display="flex" alignItems="center" gap={2}>
+                  <Icon as={FiUsers} />
+                  Active Users
+                </StatLabel>
+                <StatNumber>{data.stats.activeUsers}</StatNumber>
+                <StatHelpText>Unique contacts</StatHelpText>
+              </Stat>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardBody>
+              <Stat>
+                <StatLabel display="flex" alignItems="center" gap={2}>
+                  <Icon as={FiSettings} />
+                  Active Features
+                </StatLabel>
+                <StatNumber>{data.stats.activeFeatures}/10</StatNumber>
+                <StatHelpText>
+                  <Progress 
+                    value={(data.stats.activeFeatures / 10) * 100} 
+                    size="sm" 
+                    colorScheme="blue" 
+                    mt={1}
                   />
-                  <Text>{botStatus?.isRunning ? 'Running' : 'Stopped'}</Text>
-                </HStack>
-              </StatNumber>
-              <StatHelpText>
-                {botStatus?.isRunning ? 'Active and operational' : 'Bot is not running'}
-              </StatHelpText>
-            </Stat>
+                </StatHelpText>
+              </Stat>
+            </CardBody>
           </Card>
 
           <Card>
-            <Stat>
-              <StatLabel>Uptime</StatLabel>
-              <StatNumber>
-                {botStatus ? formatUptime(botStatus.uptime) : 'N/A'}
-              </StatNumber>
-              <StatHelpText>
-                <StatArrow type="increase" />
-                Since last restart
-              </StatHelpText>
-            </Stat>
+            <CardBody>
+              <Stat>
+                <StatLabel display="flex" alignItems="center" gap={2}>
+                  <Icon as={FiActivity} />
+                  Response Time
+                </StatLabel>
+                <StatNumber>{data.stats.responseTime.toFixed(2)}s</StatNumber>
+                <StatHelpText>
+                  <Badge colorScheme={data.stats.responseTime < 2 ? 'green' : 'orange'}>
+                    {data.stats.responseTime < 2 ? 'Excellent' : 'Good'}
+                  </Badge>
+                </StatHelpText>
+              </Stat>
+            </CardBody>
           </Card>
+        </Grid>
 
+        {/* Feature Controls */}
+        <Grid templateColumns="repeat(auto-fit, minmax(400px, 1fr))" gap={6}>
           <Card>
-            <Stat>
-              <StatLabel>Active Features</StatLabel>
-              <StatNumber>{enabledFeaturesCount}/{totalFeatures}</StatNumber>
-              <StatHelpText>
-                Features currently enabled
-              </StatHelpText>
-            </Stat>
-          </Card>
-
-          <Card>
-            <Stat>
-              <StatLabel>Last Activity</StatLabel>
-              <StatNumber>
-                {botStatus?.lastActivity
-                  ? new Date(botStatus.lastActivity).toLocaleTimeString()
-                  : 'N/A'
-                }
-              </StatNumber>
-              <StatHelpText>
-                Most recent bot activity
-              </StatHelpText>
-            </Stat>
-          </Card>
-        </SimpleGrid>
-
-        {/* Quick Actions */}
-        <Card>
-          <VStack spacing={4} align="stretch">
-            <Text fontSize="xl" fontWeight="bold">
-              Quick Actions
-            </Text>
-            <HStack spacing={4} wrap="wrap">
-              <Button variant="neon" size="sm">
-                Restart Bot
-              </Button>
-              <Button variant="glass" size="sm">
-                Clear Logs
-              </Button>
-              <Button variant="glass" size="sm">
-                Export Data
-              </Button>
-              <Button variant="glass" size="sm">
-                System Health
-              </Button>
-            </HStack>
-          </VStack>
-        </Card>
-
-        {/* Feature Status */}
-        {botStatus && (
-          <Card>
-            <VStack spacing={4} align="stretch">
-              <Text fontSize="xl" fontWeight="bold">
-                Feature Status
-              </Text>
-              <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={4}>
-                {Object.entries(botStatus.features).map(([feature, enabled]) => (
+            <CardBody>
+              <VStack align="stretch" spacing={4}>
+                <Text fontSize="lg" fontWeight="bold">Quick Feature Controls</Text>
+                
+                {Object.entries(data.features).slice(0, 6).map(([feature, enabled]) => (
                   <HStack key={feature} justify="space-between">
-                    <Text>{feature.replace(/_/g, ' ')}</Text>
-                    <Box
-                      w={3}
-                      h={3}
-                      borderRadius="full"
-                      bg={enabled ? 'neon.cyan' : 'gray.500'}
+                    <Box>
+                      <Text fontWeight="medium">
+                        {feature.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                      </Text>
+                    </Box>
+                    <Switch
+                      isChecked={enabled}
+                      onChange={(e) => toggleFeature(feature, e.target.checked)}
+                      colorScheme="blue"
                     />
                   </HStack>
                 ))}
-              </SimpleGrid>
-            </VStack>
-          </Card>
-        )}
-      </VStack>
-    </Box>
-  );
-};
 
-export default Dashboard;
+                <Button variant="outline" size="sm" as="a" href="/settings">
+                  View All Settings
+                </Button>
+              </VStack>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardBody>
+              <VStack align="stretch" spacing={4}>
+                <Text fontSize="lg" fontWeight="bold">Recent Activity</Text>
+                
+                {data.recentActivity.map((activity) => (
+                  <HStack key={activity.id} align="start" spacing={3}>
+                    <Icon 
+                      as={activity.type === 'success' ? FiCheckCircle : 
+                          activity.type === 'error' ? FiXCircle : FiActivity}
+                      color={activity.type === 'success' ? 'green.500' : 
+                             activity.type === 'error' ? 'red.500' : 'blue.500'}
+                      mt={1}
+                    />
+                    <Box flex={1}>
+                      <Text fontSize="sm">{activity.message}</Text>
+                      <Text fontSize="xs" color="gray.500">
+                        {new Date(activity.timestamp).toLocaleString()}
+                      </Text>
+                    </Box>
+                  </HStack>
+                ))}
+
+                <Button variant="outline" size="sm" as="a" href="/logs">
+                  View All Logs
+                </Button>
+              </VStack>
+            </CardBody>
+          </Card>
+        </Grid>
+
+        {/* Command List Card */}
+        <Card>
+          <CardBody>
+            <VStack align="stretch" spacing={4}>
+              <Text fontSize="lg" fontWeight="bold">Bot Commands</Text>
+              <Alert status="info" borderRadius="md">
+                <AlertIcon />
+                <Box>
+                  <AlertTitle>How to Use Commands</AlertTitle>
+                  <AlertDescription>
+                    Send these commands directly to your bot's WhatsApp number or in any group where the bot is present.
+                  </AlertDescription>
+                </Box>
+              </Alert>
+
+              <Grid templateColumns="repeat(auto-fit, minmax(300px, 1fr))" gap={4}>
+                <Box>
+                  <Text fontWeight="semibold" mb={2}>Basic Commands:</Text>
+                  <VStack align="start" spacing={1}>
+                    <Text><code>!help</code> - Show all available commands</Text>
+                    <Text><code>!status</code> - Show bot status</Text>
+                    <Text><code>!ping</code> - Check bot response</Text>
+                    <Text><code>!info</code> - Get bot information</Text>
+                  </VStack>
+                </Box>
+
+                <Box>
+                  <Text fontWeight="semibold" mb={2}>Group Commands:</Text>
+                  <VStack align="start" spacing={1}>
+                    <Text><code>!mute @user</code> - Mute a user (admins only)</Text>
+                    <Text><code>!unmute @user</code> - Unmute a user (admins only)</Text>
+                    <Text><code>!kick @user</code> - Remove a user (admins only)</Text>
+                    <Text><code>!rules</code> - Show group rules</Text>
+                  </VStack>
+                </Box>
+
+                <Box>
+                  <Text fontWeight="semibold" mb={2}>Fun Commands:</Text>
+                  <VStack align="start" spacing={1}>
+                    <Text><code>!quote</code> - Get a random quote</Text>
+                    <Text><code>!joke</code> - Get a random joke</Text>
+                    <Text><code>!weather [city]</code> - Get weather info</Text>
+                    <Text><code>!translate [text]</code> - Translate text</Text>
+                  </VStack>
+                </Box>
+              </Grid>
+            </VStack>
+          </CardBody>
+        </Card>
+      </VStack>
+    </Container>
+  );
+}
