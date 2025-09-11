@@ -6,6 +6,7 @@ export const config = {
   // Bot Configuration
   BOT_NAME: process.env.BOT_NAME || 'WhatsApp Bot',
   BOT_PREFIX: process.env.BOT_PREFIX || '!',
+  BOT_PHONE_NUMBER: process.env.BOT_PHONE_NUMBER || '',
 
   // Database Configuration
   MONGODB_URI: process.env.MONGODB_URI || 'mongodb://localhost:27017/whatsapp-bot',
@@ -35,14 +36,54 @@ export const config = {
   LOGS_PATH: process.env.LOGS_PATH || './logs',
 
   // Rate Limiting
-  MESSAGE_RATE_LIMIT: parseInt(process.env.MESSAGE_RATE_LIMIT || '10'), // messages per minute
-  STATUS_CHECK_INTERVAL: parseInt(process.env.STATUS_CHECK_INTERVAL || '15'), // minutes
+  MESSAGE_RATE_LIMIT: parseInt(process.env.MESSAGE_RATE_LIMIT || '10'),
+  STATUS_CHECK_INTERVAL: parseInt(process.env.STATUS_CHECK_INTERVAL || '15'),
 
   // WhatsApp Configuration
-  WHATSAPP_SESSION_TIMEOUT: parseInt(process.env.WHATSAPP_SESSION_TIMEOUT || '3600000'), // in milliseconds
-  WHATSAPP_QR_TIMEOUT: parseInt(process.env.WHATSAPP_QR_TIMEOUT || '60000'), // in milliseconds
+  WHATSAPP_SESSION_TIMEOUT: parseInt(process.env.WHATSAPP_SESSION_TIMEOUT || '3600000'),
+  WHATSAPP_QR_TIMEOUT: parseInt(process.env.WHATSAPP_QR_TIMEOUT || '60000'),
 
   // Development Configuration
   NODE_ENV: process.env.NODE_ENV || 'development',
-  DEBUG: process.env.DEBUG === 'true'
+  DEBUG: process.env.DEBUG === 'true',
+
+  // Auto Reply Keywords
+  AUTO_REPLY_KEYWORDS: {
+    'hello': 'Hello! How can I help you today?',
+    'hi': 'Hi there! 👋',
+    'help': 'Type !help to see available commands',
+    'thanks': 'You\'re welcome! 😊',
+    'thank you': 'You\'re welcome! 😊',
+    'bye': 'Goodbye! Have a great day! 👋',
+    'good morning': 'Good morning! ☀️',
+    'good night': 'Good night! Sweet dreams! 🌙'
+  },
+
+  // Scam Detection Keywords
+  SCAM_KEYWORDS: [
+    'free money',
+    'lottery winner',
+    'congratulations you won',
+    'click here now',
+    'urgent action required',
+    'verify your account',
+    'suspended account',
+    'limited time offer',
+    'act now',
+    'send money',
+    'wire transfer',
+    'bitcoin',
+    'cryptocurrency investment',
+    'get rich quick',
+    'work from home',
+    'make money fast',
+    'inheritance',
+    'beneficiary',
+    'tax refund',
+    'government grant'
+  ],
+
+  // Welcome and Goodbye Messages
+  WELCOME_MESSAGE: '🎉 Welcome to the group! We\'re glad to have you here.',
+  GOODBYE_MESSAGE: '👋 Thank you for being part of our community. Take care!',
 };
