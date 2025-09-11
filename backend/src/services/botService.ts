@@ -1,3 +1,7 @@
+import dotenv from 'dotenv';
+
+dotenv.config({ path: '../.env' });
+
 // Service for communicating with the WhatsApp bot
 // This communicates with the bot service rather than directly controlling it
 
@@ -49,11 +53,16 @@ class BotService {
     lastSeen: null as string | null
   };
 
+  // Get bot phone number from environment
+  private getBotPhoneNumber(): string {
+    return process.env.BOT_PHONE_NUMBER || '';
+  }
+
   public getStatus(): BotStatus {
     return { 
       ...this.status,
       isConnected: this.connectionStatus.isConnected,
-      phoneNumber: this.connectionStatus.phoneNumber,
+      phoneNumber: this.connectionStatus.phoneNumber || this.getBotPhoneNumber(),
       qrCode: this.currentQRCode,
       lastSeen: this.connectionStatus.lastSeen
     };
@@ -80,10 +89,10 @@ class BotService {
           // In a real implementation, this would restart the bot process
           this.updateConnectionStatus({ isConnected: false, phoneNumber: null, lastSeen: null });
           setTimeout(() => {
-            // Simulate bot restart
+            // Simulate bot restart using environment phone number
             this.updateConnectionStatus({ 
               isConnected: true, 
-              phoneNumber: this.connectionStatus.phoneNumber || '+1234567890',
+              phoneNumber: this.getBotPhoneNumber(),
               lastSeen: new Date().toISOString()
             });
           }, 3000);
@@ -147,7 +156,9 @@ class BotService {
   }
 
   public async getLogs(limit: number = 100): Promise<any[]> {
-    // Mock log data for demo
+    const botPhoneNumber = this.getBotPhoneNumber();
+    
+    // Mock log data for demo with real phone number
     const mockLogs = [];
     for (let i = 0; i < Math.min(limit, 20); i++) {
       mockLogs.push({
@@ -155,12 +166,12 @@ class BotService {
         timestamp: new Date(Date.now() - i * 60000).toISOString(),
         level: ['info', 'warning', 'error'][Math.floor(Math.random() * 3)],
         message: [
-          'Bot started successfully',
-          'New message received from +1234567890',
+          `Bot started successfully on ${botPhoneNumber}`,
+          `New message received from contact`,
           'Feature auto-reply executed',
-          'Connection established',
+          `Connection established for ${botPhoneNumber}`,
           'QR code generated',
-          'User authentication successful'
+          `User authentication successful for ${botPhoneNumber}`
         ][Math.floor(Math.random() * 6)],
         source: 'whatsapp-bot'
       });
@@ -169,12 +180,15 @@ class BotService {
   }
 
   public async getAnalytics(): Promise<any> {
+    const botPhoneNumber = this.getBotPhoneNumber();
+    
     // Mock analytics data
     return {
       totalMessages: Math.floor(Math.random() * 1000) + 500,
       totalUsers: Math.floor(Math.random() * 100) + 50,
       groupChats: Math.floor(Math.random() * 15) + 5,
       privateChats: Math.floor(Math.random() * 50) + 25,
+      botPhoneNumber: botPhoneNumber,
       messageTypes: {
         text: Math.floor(Math.random() * 800) + 400,
         image: Math.floor(Math.random() * 200) + 100,
@@ -204,8 +218,9 @@ class BotService {
   // Method to get settings (for Settings component)
   public getSettings(): any {
     return {
-      botName: 'WhatsApp Bot',
-      prefix: '!',
+      botName: process.env.BOT_NAME || 'WhatsApp Bot',
+      prefix: process.env.BOT_PREFIX || '!',
+      phoneNumber: this.getBotPhoneNumber(),
       ...this.status.features,
       messageRateLimit: 10,
       statusCheckInterval: 15
@@ -238,9 +253,10 @@ setTimeout(() => {
 }, 2000);
 
 setTimeout(() => {
+  const botPhoneNumber = process.env.BOT_PHONE_NUMBER || '';
   botService.updateConnectionStatus({
     isConnected: true,
-    phoneNumber: '+1234567890',
+    phoneNumber: botPhoneNumber,
     lastSeen: new Date().toISOString()
   });
   botService.updateQRCode(null); // Clear QR once connected
